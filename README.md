@@ -1,6 +1,38 @@
 # pair finder — 같은 아이콘 2개 검출기
 
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
+
 매칭 게임 화면을 실시간 캡처해서, 서로 같은 아이콘 2개를 빨간 링으로 표시합니다.
+
+## How it works
+
+`watch()` 가 프레임을 받아 화면이 바뀐 프레임에서만 `find_pair()` 를 실행합니다 (보드는 클릭 전까지 정지 화면).
+
+```mermaid
+flowchart LR
+    SRC["프레임 입력<br/>mss 화면 캡처(ROI) 또는 --video"] --> RS["폭 558 px 로 리사이즈"]
+    RS --> CHG{"64×64 그레이 absdiff 평균 &gt; 2<br/>화면이 바뀌었나?"}
+    CHG -->|예| HC["cv2.HoughCircles<br/>아이콘 원 검출"]
+    CHG -->|아니오| KEEP["이전 결과 유지"]
+    HC --> CR["원마다 큰/작은 크롭<br/>(20개 미만이면 표시 안 함)"]
+    CR --> TM["모든 쌍 조합<br/>cv2.matchTemplate TM_CCOEFF_NORMED"]
+    TM --> BEST{"최고 유사도 ≥ threshold<br/>(기본 0.8)"}
+    BEST -->|예| RING["빨간 링 2개 오버레이<br/>cv2.imshow"]
+    BEST -->|아니오| NONE["표시 없음"]
+    KEEP --> RING
+```
+
+## Folder structure
+
+```
+pair-finder/
+├── find_pair.py        진입점: 캡처 · HoughCircles + matchTemplate 검출 · 오버레이 · --selftest
+├── requirements.txt
+├── LICENSE
+└── .gitignore
+```
 
 ## 실행
 

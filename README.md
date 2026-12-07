@@ -1,26 +1,28 @@
-# pair finder — 같은 아이콘 2개 검출기
+# pair finder — detector for 2 identical icons
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white)
 ![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
 
-매칭 게임 화면을 실시간 캡처해서, 서로 같은 아이콘 2개를 빨간 링으로 표시합니다.
+English · [한국어](README.ko.md)
+
+Captures a matching game screen in real time and marks the 2 identical icons with red rings.
 
 ## How it works
 
-`watch()` 가 프레임을 받아 화면이 바뀐 프레임에서만 `find_pair()` 를 실행합니다 (보드는 클릭 전까지 정지 화면).
+`watch()` receives frames and runs `find_pair()` only on frames where the screen has changed (the board is a still image until you click).
 
 ```mermaid
 flowchart LR
-    SRC["프레임 입력<br/>mss 화면 캡처(ROI) 또는 --video"] --> RS["폭 558 px 로 리사이즈"]
-    RS --> CHG{"64×64 그레이 absdiff 평균 &gt; 2<br/>화면이 바뀌었나?"}
-    CHG -->|예| HC["cv2.HoughCircles<br/>아이콘 원 검출"]
-    CHG -->|아니오| KEEP["이전 결과 유지"]
-    HC --> CR["원마다 큰/작은 크롭<br/>(20개 미만이면 표시 안 함)"]
-    CR --> TM["모든 쌍 조합<br/>cv2.matchTemplate TM_CCOEFF_NORMED"]
-    TM --> BEST{"최고 유사도 ≥ threshold<br/>(기본 0.8)"}
-    BEST -->|예| RING["빨간 링 2개 오버레이<br/>cv2.imshow"]
-    BEST -->|아니오| NONE["표시 없음"]
+    SRC["Frame input<br/>mss screen capture (ROI) or --video"] --> RS["Resize to 558 px width"]
+    RS --> CHG{"64×64 gray absdiff mean &gt; 2<br/>Has the screen changed?"}
+    CHG -->|Yes| HC["cv2.HoughCircles<br/>icon circle detection"]
+    CHG -->|No| KEEP["Keep previous result"]
+    HC --> CR["Large/small crop per circle<br/>(nothing shown if fewer than 20)"]
+    CR --> TM["All pair combinations<br/>cv2.matchTemplate TM_CCOEFF_NORMED"]
+    TM --> BEST{"Best similarity ≥ threshold<br/>(default 0.8)"}
+    BEST -->|Yes| RING["Overlay 2 red rings<br/>cv2.imshow"]
+    BEST -->|No| NONE["Nothing shown"]
     KEEP --> RING
 ```
 
@@ -28,39 +30,39 @@ flowchart LR
 
 ```
 pair-finder/
-├── find_pair.py        진입점: 캡처 · HoughCircles + matchTemplate 검출 · 오버레이 · --selftest
+├── find_pair.py        Entry point: capture · HoughCircles + matchTemplate detection · overlay · --selftest
 ├── requirements.txt
 ├── LICENSE
 └── .gitignore
 ```
 
-## 실행
+## Running
 
-1. Python 설치
+1. Install Python
 2. `pip install -r requirements.txt`
-3. `python find_pair.py` → 전체 화면이 뜨면 게임 보드 영역을 마우스로 드래그하고 ENTER.
-   선택한 영역이 `선택한 영역: --roi x,y,w,h` 로 출력됩니다.
-4. 검출기 창에 빨간 링 2개가 뜨면 게임 창에서 같은 위치를 클릭. `q`로 종료.
+3. `python find_pair.py` → when the full screen appears, drag over the game board area with the mouse and press ENTER.
+   The selected area is printed as `선택한 영역: --roi x,y,w,h`.
+4. When 2 red rings appear in the detector window, click the same positions in the game window. Press `q` to quit.
 
-## 옵션
+## Options
 
-| 옵션 | 설명 |
+| Option | Description |
 |---|---|
-| `--roi x,y,w,h` | 게임 영역을 직접 지정해 드래그 선택을 생략. 3단계에서 출력된 값을 그대로 쓰면 됩니다. |
-| `--threshold 0.8` | 같은 아이콘으로 볼 최소 유사도 (기본 0.8). 낮추면 더 잘 잡지만 오검출이 늘어납니다. |
-| `--video 파일` | 화면 대신 녹화 영상을 입력으로 사용 |
-| `--selftest` | `video.mp4` 기준 회귀 체크 |
+| `--roi x,y,w,h` | Specifies the game area directly, skipping the drag selection. Use the value printed in step 3 as is. |
+| `--threshold 0.8` | Minimum similarity to treat two icons as identical (default 0.8). Lowering it catches more but increases false detections. |
+| `--video FILE` | Uses a recorded video as input instead of the screen |
+| `--selftest` | Regression check against `video.mp4` |
 
 ```
 python find_pair.py --roi 100,200,558,700 --threshold 0.75
 ```
 
-## 테스트
+## Testing
 
 ```
-python find_pair.py --selftest          # video.mp4 기준 회귀 체크
-python find_pair.py --video video.mp4   # 녹화 영상으로 동작 확인
+python find_pair.py --selftest          # regression check against video.mp4
+python find_pair.py --video video.mp4   # check behavior with a recorded video
 ```
 
-`video.mp4` 는 저장소에 포함되어 있지 않습니다. 정답 좌표(`SELFTEST_EXPECTED`)는 원본 녹화 영상
-(폭 558 px) 기준이라, 영상이 없으면 `--selftest` 는 `영상을 열 수 없음: video.mp4` 를 출력하고 종료합니다.
+`video.mp4` is not included in the repository. The expected coordinates (`SELFTEST_EXPECTED`) are based on the original recording
+(558 px wide), so without the video `--selftest` prints `영상을 열 수 없음: video.mp4` and exits.
